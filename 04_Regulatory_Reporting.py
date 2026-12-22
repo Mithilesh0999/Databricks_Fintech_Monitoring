@@ -51,7 +51,7 @@ from pyspark.sql.types import *
 
 # COMMAND ----------
 
-# ✏️ STUDENT EXERCISE
+# #✏️ STUDENT EXERCISE
 
 # TODO: Load silver transactions and perform daily aggregation
 # silver_txns_df = ...
@@ -65,18 +65,18 @@ from pyspark.sql.types import *
 
 # COMMAND ----------
 
-# ✅ SOLUTION: Daily Transaction Summary
+#✅ SOLUTION: Daily Transaction Summary
 
-# silver_txns_df = (spark.read.table(TABLE_SILVER_TRANSACTIONS))
-#
-# daily_summary_df = (silver_txns_df
-#   .withColumn("report_date", F.to_date(F.col("timestamp")))
-#   .groupBy("report_date", "category_code")
-#   .agg(
-#       F.count("*").alias("total_txns"),
-#       F.sum("amount").alias("total_amount"),
-#       F.avg("amount").alias("avg_amount")
-#   ))
+silver_txns_df = (spark.read.table(TABLE_SILVER_TRANSACTIONS))
+
+daily_summary_df = (silver_txns_df
+  .withColumn("report_date", F.to_date(F.col("timestamp")))
+  .groupBy("report_date", "category_code")
+  .agg(
+      F.count("*").alias("total_txns"),
+      F.sum("amount").alias("total_amount"),
+      F.avg("amount").alias("avg_amount")
+  ))
 
 # COMMAND ----------
 
@@ -94,7 +94,7 @@ from pyspark.sql.types import *
 
 # COMMAND ----------
 
-# ✏️ STUDENT EXERCISE
+# #✏️ STUDENT EXERCISE
 
 # TODO: Write to Gold with Liquid Clustering enabled on report_date and category_code
 # (daily_summary_df
@@ -109,12 +109,12 @@ from pyspark.sql.types import *
 
 # COMMAND ----------
 
-# ✅ SOLUTION: Optimize with Liquid Clustering
+#✅ SOLUTION: Optimize with Liquid Clustering
 
-# (daily_summary_df
-#   .write.mode("overwrite")
-#   .clusterBy("report_date", "category_code")
-#   .saveAsTable(TABLE_GOLD_DAILY_SUMMARY))
+(daily_summary_df
+  .write.mode("overwrite")
+  .clusterBy("report_date", "category_code")
+  .saveAsTable(TABLE_GOLD_DAILY_SUMMARY))
 
 # COMMAND ----------
 
@@ -159,7 +159,7 @@ display(daily_result)
 
 # COMMAND ----------
 
-# ✏️ STUDENT EXERCISE
+# #✏️ STUDENT EXERCISE
 
 # TODO: Aggregate by customer_id
 # 1. Load static Silver alerts from TABLE_SILVER_ALERTS
@@ -178,21 +178,21 @@ display(daily_result)
 
 # COMMAND ----------
 
-# ✅ SOLUTION: SAR Pre-Fill Dataset
+#✅ SOLUTION: SAR Pre-Fill Dataset
 
-# alerts_df = (spark.read.table(TABLE_SILVER_ALERTS))
-#
-# sar_prefill_df = (alerts_df
-#   .groupBy("customer_id")
-#   .agg(
-#       F.count("*").alias("total_incidents"),
-#       F.sum("amount").alias("total_suspicious_amount"),
-#       F.max("risk_score").alias("max_risk_score")
-#   ))
-#
-# (sar_prefill_df
-#   .write.mode("overwrite")
-#   .saveAsTable(TABLE_GOLD_SAR_PREFILL))
+alerts_df = (spark.read.table(TABLE_SILVER_ALERTS))
+
+sar_prefill_df = (alerts_df
+  .groupBy("customer_id")
+  .agg(
+      F.count("*").alias("total_incidents"),
+      F.sum("amount").alias("total_suspicious_amount"),
+      F.max("risk_score").alias("max_risk_score")
+  ))
+
+(sar_prefill_df
+  .write.mode("overwrite")
+  .saveAsTable(TABLE_GOLD_SAR_PREFILL))
 
 # COMMAND ----------
 

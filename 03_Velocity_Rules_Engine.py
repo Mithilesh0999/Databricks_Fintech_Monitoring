@@ -67,19 +67,19 @@ from pyspark.sql.types import *
 
 # COMMAND ----------
 
-# ✅ SOLUTION: Tumbling Window Velocity
+#✅ SOLUTION: Tumbling Window Velocity
 
-# silver_txns_stream = (spark.readStream
-#   .table(TABLE_SILVER_TRANSACTIONS))
-#
-# tumbling_velocity_df = (silver_txns_stream
-#   .withWatermark("timestamp", "10 minutes")
-#   .groupBy("customer_id", F.window("timestamp", "10 minutes"))
-#   .agg(F.count("*").alias("txn_count"))
-#   .withColumn("is_velocity_spike", F.col("txn_count") > 5))
-#
-# # In a notebook, display() starts a temporary stream
-# # display(tumbling_velocity_df, checkpointLocation=CHECKPOINT_PATH + "/display_tumbling_velocity")
+silver_txns_stream = (spark.readStream
+  .table(TABLE_SILVER_TRANSACTIONS))
+
+tumbling_velocity_df = (silver_txns_stream
+  .withWatermark("timestamp", "10 minutes")
+  .groupBy("customer_id", F.window("timestamp", "10 minutes"))
+  .agg(F.count("*").alias("txn_count"))
+  .withColumn("is_velocity_spike", F.col("txn_count") > 5))
+
+# In a notebook, display() starts a temporary stream
+# display(tumbling_velocity_df, checkpointLocation=CHECKPOINT_PATH + "/display_tumbling_velocity")
 
 # COMMAND ----------
 
@@ -112,7 +112,7 @@ generate_batch(n_files=3, records_per_file=100)
 
 # COMMAND ----------
 
-# ✏️ STUDENT EXERCISE
+# #✏️ STUDENT EXERCISE
 
 # TODO: Implement sliding window aggregation per Requirements
 # sliding_amount_df = ...
@@ -125,13 +125,13 @@ generate_batch(n_files=3, records_per_file=100)
 
 # COMMAND ----------
 
-# ✅ SOLUTION: Sliding Window Amount Threshold
+#✅ SOLUTION: Sliding Window Amount Threshold
 
-# sliding_amount_df = (silver_txns_stream
-#   .withWatermark("timestamp", "1 hour")
-#   .groupBy("customer_id", F.window("timestamp", "1 hour", "5 minutes"))
-#   .agg(F.sum("amount").alias("total_amount"))
-#   .withColumn("is_amount_threshold_exceeded", F.col("total_amount") > 5000))
+sliding_amount_df = (silver_txns_stream
+  .withWatermark("timestamp", "1 hour")
+  .groupBy("customer_id", F.window("timestamp", "1 hour", "5 minutes"))
+  .agg(F.sum("amount").alias("total_amount"))
+  .withColumn("is_amount_threshold_exceeded", F.col("total_amount") > 5000))
 
 # COMMAND ----------
 
@@ -159,7 +159,7 @@ generate_batch(n_files=3, records_per_file=100)
 
 # COMMAND ----------
 
-# ✏️ STUDENT EXERCISE
+# #✏️ STUDENT EXERCISE
 
 # TODO: Define composite scoring logic
 # 1. Create a 'risk_score' column using the following weights:
@@ -177,16 +177,16 @@ generate_batch(n_files=3, records_per_file=100)
 
 # COMMAND ----------
 
-# ✅ SOLUTION: Multi-Rule Risk Scoring
+#✅ SOLUTION: Multi-Rule Risk Scoring
 
-# alerted_txns_df = (silver_txns_stream
-#   .withColumn("risk_score", 
-#       F.expr("case when is_geo_mismatch then 30 else 0 end") +
-#       F.expr("case when amount > 800 then 20 else 0 end") +
-#       F.expr("case when merchant_risk_score > 80 then 25 else 0 end") +
-#       F.expr("case when channel = 'mobile' then 15 else 0 end")
-#   )
-#   .withColumn("is_alert", F.col("risk_score") > 70))
+alerted_txns_df = (silver_txns_stream
+  .withColumn("risk_score", 
+      F.expr("case when is_geo_mismatch then 30 else 0 end") +
+      F.expr("case when amount > 800 then 20 else 0 end") +
+      F.expr("case when merchant_risk_score > 80 then 25 else 0 end") +
+      F.expr("case when channel = 'mobile' then 15 else 0 end")
+  )
+  .withColumn("is_alert", F.col("risk_score") > 70))
 
 # COMMAND ----------
 
@@ -203,7 +203,7 @@ generate_batch(n_files=3, records_per_file=100)
 
 # COMMAND ----------
 
-# ✏️ STUDENT EXERCISE
+# #✏️ STUDENT EXERCISE
 
 # TODO: 
 # 1. Filter for transactions where is_alert is true
@@ -217,19 +217,19 @@ generate_batch(n_files=3, records_per_file=100)
 
 # COMMAND ----------
 
-# ✅ SOLUTION: Write Flagged Alerts
+#✅ SOLUTION: Write Flagged Alerts
 
-# (alerted_txns_df
-#   .filter("is_alert = true")
-#   .writeStream
-#   .format("delta")
-#   .outputMode("append")
-#   .option("checkpointLocation", CHECKPOINT_PATH + "/fraud_alerts")
-#   .trigger(availableNow=True)
-#   .table(TABLE_SILVER_ALERTS))
-#
-# for s in spark.streams.active:
-#     s.awaitTermination()
+(alerted_txns_df
+  .filter("is_alert = true")
+  .writeStream
+  .format("delta")
+  .outputMode("append")
+  .option("checkpointLocation", CHECKPOINT_PATH + "/fraud_alerts")
+  .trigger(availableNow=True)
+  .table(TABLE_SILVER_ALERTS))
+
+for s in spark.streams.active:
+    s.awaitTermination()
 
 # COMMAND ----------
 

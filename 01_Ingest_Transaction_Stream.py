@@ -64,6 +64,32 @@ from pyspark.sql.types import *
 #   .format("...")
 #   ...)
 
+
+
+# ✅ SOLUTION: Configure Auto Loader with Rescue
+
+txn_schema = StructType([
+    StructField("txn_id", StringType(), True),
+    StructField("customer_id", StringType(), True),
+    StructField("merchant_id", StringType(), True),
+    StructField("amount", DoubleType(), True),
+    StructField("currency", StringType(), True),
+    StructField("channel", StringType(), True),
+    StructField("ip_country", StringType(), True),
+    StructField("timestamp", TimestampType(), True)
+])
+
+raw_txns_df = (spark.readStream
+  .format("cloudFiles")
+  .option("cloudFiles.format", "json")
+  .schema(txn_schema)
+  .option("cloudFiles.schemaLocation", CHECKPOINT_PATH + "/schema_bronze")
+  .option("cloudFiles.rescuedDataColumn", "_rescued_data")
+  .load(TRANSACTIONS_RAW_PATH))
+
+# display(raw_txns_df, checkpointLocation=CHECKPOINT_PATH + "/display_raw_txns")
+
+
 # COMMAND ----------
 
 # MAGIC %md
@@ -72,28 +98,28 @@ from pyspark.sql.types import *
 
 # COMMAND ----------
 
-# ✅ SOLUTION: Configure Auto Loader with Rescue
+#✅ SOLUTION: Configure Auto Loader with Rescue
 
-# txn_schema = StructType([
-#     StructField("txn_id", StringType(), True),
-#     StructField("customer_id", StringType(), True),
-#     StructField("merchant_id", StringType(), True),
-#     StructField("amount", DoubleType(), True),
-#     StructField("currency", StringType(), True),
-#     StructField("channel", StringType(), True),
-#     StructField("ip_country", StringType(), True),
-#     StructField("timestamp", TimestampType(), True)
-# ])
-#
-# raw_txns_df = (spark.readStream
-#   .format("cloudFiles")
-#   .option("cloudFiles.format", "json")
-#   .schema(txn_schema)
-#   .option("cloudFiles.schemaLocation", CHECKPOINT_PATH + "/schema_bronze")
-#   .option("cloudFiles.rescuedDataColumn", "_rescued_data")
-#   .load(TRANSACTIONS_RAW_PATH))
-#
-# # display(raw_txns_df, checkpointLocation=CHECKPOINT_PATH + "/display_raw_txns")
+txn_schema = StructType([
+    StructField("txn_id", StringType(), True),
+    StructField("customer_id", StringType(), True),
+    StructField("merchant_id", StringType(), True),
+    StructField("amount", DoubleType(), True),
+    StructField("currency", StringType(), True),
+    StructField("channel", StringType(), True),
+    StructField("ip_country", StringType(), True),
+    StructField("timestamp", TimestampType(), True)
+])
+
+raw_txns_df = (spark.readStream
+  .format("cloudFiles")
+  .option("cloudFiles.format", "json")
+  .schema(txn_schema)
+  .option("cloudFiles.schemaLocation", CHECKPOINT_PATH + "/schema_bronze")
+  .option("cloudFiles.rescuedDataColumn", "_rescued_data")
+  .load(TRANSACTIONS_RAW_PATH))
+
+# display(raw_txns_df, checkpointLocation=CHECKPOINT_PATH + "/display_raw_txns")
 
 # COMMAND ----------
 
@@ -139,10 +165,10 @@ generate_batch(n_files=2, records_per_file=50)
 
 # COMMAND ----------
 
-# ✅ SOLUTION: Inspect Rescued Data
+#✅# SOLUTION: Inspect Rescued Data
 
-# rescued_df = raw_txns_df.filter("_rescued_data IS NOT NULL")
-# # display(rescued_df, checkpointLocation=CHECKPOINT_PATH + "/display_rescued")
+rescued_df = raw_txns_df.filter("_rescued_data IS NOT NULL")
+# display(rescued_df, checkpointLocation=CHECKPOINT_PATH + "/display_rescued")
 
 # COMMAND ----------
 
@@ -185,11 +211,11 @@ generate_batch(n_files=2, records_per_file=50)
 
 # COMMAND ----------
 
-# ✅ SOLUTION: Deduplicate Payment Retries
+#✅ SOLUTION: Deduplicate Payment Retries
 
-# deduped_txns_df = (raw_txns_df
-#   .withWatermark("timestamp", "5 minutes")
-#   .dropDuplicatesWithinWatermark(["txn_id"]))
+deduped_txns_df = (raw_txns_df
+  .withWatermark("timestamp", "5 minutes")
+  .dropDuplicatesWithinWatermark(["txn_id"]))
 
 # COMMAND ----------
 
@@ -223,20 +249,20 @@ generate_batch(n_files=2, records_per_file=50)
 
 # COMMAND ----------
 
-# ✅ SOLUTION: Write Bronze Transaction Table
+#✅ SOLUTION: Write Bronze Transaction Table
 
-# (deduped_txns_df
-#   .withColumn("_ingestion_timestamp", F.current_timestamp())
-#   .writeStream
-#   .format("delta")
-#   .outputMode("append")
-#   .option("checkpointLocation", CHECKPOINT_PATH + "/bronze_txns")
-#   .trigger(availableNow=True)
-#   .table(TABLE_BRONZE_TRANSACTIONS))
-#
-# # Wait for the stream to finish before proceeding
-# for s in spark.streams.active:
-#     s.awaitTermination()
+(deduped_txns_df
+  .withColumn("_ingestion_timestamp", F.current_timestamp())
+  .writeStream
+  .format("delta")
+  .outputMode("append")
+  .option("checkpointLocation", CHECKPOINT_PATH + "/bronze_txns")
+  .trigger(availableNow=True)
+  .table(TABLE_BRONZE_TRANSACTIONS))
+
+# Wait for the stream to finish before proceeding
+for s in spark.streams.active:
+    s.awaitTermination()
 
 # COMMAND ----------
 

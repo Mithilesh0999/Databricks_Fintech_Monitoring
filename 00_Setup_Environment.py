@@ -1,8 +1,12 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # 00_Setup_Environment.py
 # Environment Setup: Real-Time Fintech Transaction Monitoring
 
-# COMMAND -----------
+# COMMAND ----------
 
 # MAGIC %md
 # MAGIC # Environment Setup
@@ -75,6 +79,11 @@ dbutils.widgets.text("action", "bootstrap")
 # COMMAND ----------
 
 # MAGIC %run ./data_generator
+
+# COMMAND ----------
+
+bootstrap()
+
 
 # COMMAND ----------
 

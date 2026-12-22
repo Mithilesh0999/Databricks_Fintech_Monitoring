@@ -70,24 +70,24 @@ from pyspark.sql.types import *
 
 # COMMAND ----------
 
-# ✅ SOLUTION: Customer Enrichment
+#✅ SOLUTION: Customer Enrichment
 
-# customer_schema = "customer_id STRING, name STRING, email STRING, country STRING, risk_tier STRING, created_at DATE"
-# customers_df = (spark.read
-#   .option("header", "true")
-#   .schema(customer_schema)
-#   .csv(CUSTOMERS_RAW_PATH)
-#   .withColumnRenamed("name", "customer_name")
-#   .withColumnRenamed("country", "customer_country")
-#   .select("customer_id", "customer_name", "customer_country", "risk_tier"))
-#
-# bronze_txns_stream = (spark.readStream
-#   .table(TABLE_BRONZE_TRANSACTIONS))
-#
-# enriched_txns_df = (bronze_txns_stream
-#   .join(customers_df, "customer_id", "left")
-#   .withColumn("customer_name", F.coalesce(F.col("customer_name"), F.lit("Unknown Customer")))
-#   .withColumn("customer_country", F.coalesce(F.col("customer_country"), F.lit("Unknown"))))
+customer_schema = "customer_id STRING, name STRING, email STRING, country STRING, risk_tier STRING, created_at DATE"
+customers_df = (spark.read
+  .option("header", "true")
+  .schema(customer_schema)
+  .csv(CUSTOMERS_RAW_PATH)
+  .withColumnRenamed("name", "customer_name")
+  .withColumnRenamed("country", "customer_country")
+  .select("customer_id", "customer_name", "customer_country", "risk_tier"))
+
+bronze_txns_stream = (spark.readStream
+  .table(TABLE_BRONZE_TRANSACTIONS))
+
+enriched_txns_df = (bronze_txns_stream
+  .join(customers_df, "customer_id", "left")
+  .withColumn("customer_name", F.coalesce(F.col("customer_name"), F.lit("Unknown Customer")))
+  .withColumn("customer_country", F.coalesce(F.col("customer_country"), F.lit("Unknown"))))
 
 # COMMAND ----------
 
@@ -120,7 +120,7 @@ generate_batch(n_files=2, records_per_file=100)
 
 # COMMAND ----------
 
-# ✏️ STUDENT EXERCISE
+# #✏️ STUDENT EXERCISE
 
 # TODO: Load static merchants and perform a left join with null handling
 # merchants_df = ...
@@ -134,21 +134,21 @@ generate_batch(n_files=2, records_per_file=100)
 
 # COMMAND ----------
 
-# ✅ SOLUTION: Merchant Enrichment with Null Handling
+#✅ SOLUTION: Merchant Enrichment with Null Handling
 
-# merchant_schema = "merchant_id STRING, name STRING, category_code STRING, country STRING, risk_score INT, onboarded_at DATE"
-# merchants_df = (spark.read
-#   .schema(merchant_schema)
-#   .json(MERCHANTS_RAW_PATH)
-#   .withColumnRenamed("name", "merchant_name")
-#   .withColumnRenamed("country", "merchant_country")
-#   .withColumnRenamed("risk_score", "merchant_risk_score")
-#   .select("merchant_id", "merchant_name", "category_code", "merchant_country", "merchant_risk_score"))
-#
-# enriched_full_df = (enriched_txns_df
-#   .join(merchants_df, "merchant_id", "left")
-#   .withColumn("merchant_name", F.coalesce(F.col("merchant_name"), F.lit("Unknown Merchant")))
-#   .withColumn("merchant_country", F.coalesce(F.col("merchant_country"), F.lit("Unknown"))))
+merchant_schema = "merchant_id STRING, name STRING, category_code STRING, country STRING, risk_score INT, onboarded_at DATE"
+merchants_df = (spark.read
+  .schema(merchant_schema)
+  .json(MERCHANTS_RAW_PATH)
+  .withColumnRenamed("name", "merchant_name")
+  .withColumnRenamed("country", "merchant_country")
+  .withColumnRenamed("risk_score", "merchant_risk_score")
+  .select("merchant_id", "merchant_name", "category_code", "merchant_country", "merchant_risk_score"))
+
+enriched_full_df = (enriched_txns_df
+  .join(merchants_df, "merchant_id", "left")
+  .withColumn("merchant_name", F.coalesce(F.col("merchant_name"), F.lit("Unknown Merchant")))
+  .withColumn("merchant_country", F.coalesce(F.col("merchant_country"), F.lit("Unknown"))))
 
 # COMMAND ----------
 
@@ -193,19 +193,19 @@ generate_batch(n_files=2, records_per_file=100)
 
 # COMMAND ----------
 
-# ✅ SOLUTION: MERGE Merchant Updates
+#✅ SOLUTION: MERGE Merchant Updates
 
-# merchants_df.write.mode("overwrite").option("overwriteSchema", "true").saveAsTable(TABLE_SILVER_MERCHANTS)
-#
-# from delta.tables import DeltaTable
-#
-# silver_merchants_dt = DeltaTable.forName(spark, TABLE_SILVER_MERCHANTS)
-#
-# (silver_merchants_dt.alias("target")
-#   .merge(merchants_df.alias("source"), "target.merchant_id = source.merchant_id")
-#   .whenMatchedUpdateAll()
-#   .whenNotMatchedInsertAll()
-#   .execute())
+merchants_df.write.mode("overwrite").option("overwriteSchema", "true").saveAsTable(TABLE_SILVER_MERCHANTS)
+
+from delta.tables import DeltaTable
+
+silver_merchants_dt = DeltaTable.forName(spark, TABLE_SILVER_MERCHANTS)
+
+(silver_merchants_dt.alias("target")
+  .merge(merchants_df.alias("source"), "target.merchant_id = source.merchant_id")
+  .whenMatchedUpdateAll()
+  .whenNotMatchedInsertAll()
+  .execute())
 
 # COMMAND ----------
 
@@ -240,7 +240,7 @@ display(merchants_result.limit(10))
 
 # COMMAND ----------
 
-# ✏️ STUDENT EXERCISE
+# #✏️ STUDENT EXERCISE
 
 # TODO: Standardize, flag geo-mismatch, and write the enriched stream to Silver
 # silver_txns_df = ...
@@ -256,22 +256,22 @@ display(merchants_result.limit(10))
 
 # COMMAND ----------
 
-# ✅ SOLUTION: Standardize and Write Silver
+#✅ SOLUTION: Standardize and Write Silver
 
-# silver_txns_df = (enriched_full_df
-#   .withColumn("currency", F.upper(F.col("currency")))
-#   .withColumn("is_geo_mismatch", F.col("ip_country") != F.col("customer_country")))
-#
-# (silver_txns_df
-#   .writeStream
-#   .format("delta")
-#   .outputMode("append")
-#   .option("checkpointLocation", CHECKPOINT_PATH + "/silver_txns")
-#   .trigger(availableNow=True)
-#   .table(TABLE_SILVER_TRANSACTIONS))
-#
-# for s in spark.streams.active:
-#     s.awaitTermination()
+silver_txns_df = (enriched_full_df
+  .withColumn("currency", F.upper(F.col("currency")))
+  .withColumn("is_geo_mismatch", F.col("ip_country") != F.col("customer_country")))
+
+(silver_txns_df
+  .writeStream
+  .format("delta")
+  .outputMode("append")
+  .option("checkpointLocation", CHECKPOINT_PATH + "/silver_txns")
+  .trigger(availableNow=True)
+  .table(TABLE_SILVER_TRANSACTIONS))
+
+for s in spark.streams.active:
+    s.awaitTermination()
 
 # COMMAND ----------
 
