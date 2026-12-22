@@ -1,6 +1,6 @@
 # Data Contract: Real-Time Fintech Transaction Monitoring
 
-This document defines the schemas for all data assets in this lab. Use this as a reference for your code.
+This document defines the schemas for all data assets in this pipeline. Use this as a reference for your code.
 
 ## 🥉 Bronze Layer (Ingestion)
 
